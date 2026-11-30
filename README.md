@@ -1,12 +1,12 @@
 # The Spark — Customer Onboarding Hackathon
 
-> Status: **Setup / Stage 1 in progress**. Sections marked _TBD_ will be completed as the hackathon progresses.
-
 ## Team
 
-| Name | GitHub | Role |
-|---|---|---|
-| _TBD_ | _TBD_ | _TBD_ |
+**Team name:** The Spark
+
+| Name | Role |
+|---|---|
+| Dushyant | AI Full Stack Developer |
 
 ## Challenge (Given)
 
@@ -22,87 +22,63 @@ An organisation needs to take a prospective individual customer from **initial i
 
 The challenge is deliberately broad: investigate the onboarding domain, identify a problem worth solving, and design and build the **smallest credible prototype**, including at least one **AI-enabled capability**. The organisation, its customers and all data are fictional.
 
+## Sector
+
+**Retail banking** (Assumption). We assume a fictional bank onboarding individual customers for accounts such as savings accounts, through a website or with help from bank staff.
+
 ## Problem Statement
 
-_TBD — to be finalised at the end of Stage 1. Full framing in [docs/01-problem-framing.md](docs/01-problem-framing.md)._
+**Retail bank applications stall or fail because customers start out unsure what they need, and then submit ID photos that cannot be used. This causes rework, delays and drop-off.**
 
-### Candidate problems (shortlist)
+We address this problem at two touchpoints of the onboarding journey:
 
-| # | Candidate | Status |
+### 1. Before applying: customers do not know what to do
+
+Customers often do not know which account suits them, which documents they must provide, or which verification steps (ID upload, face verification, address proof) they will go through. They start the form unprepared, abandon it, or submit incomplete applications.
+
+**Our response:** an AI onboarding assistant. The customer describes their situation and what they want to apply for in plain language. The assistant, grounded in the bank's policy documents (RAG), tells them which product fits, which documents are required and which verification steps to expect, and helps them start the application.
+
+### 2. During verification: ID photos cannot be used
+
+Customers capture photos of their ID that are blurry, poorly lit or unreadable. These problems are usually found only after a slow manual review, and the customer is then asked to start again.
+
+**Our response:** an ID capture and verification flow. Each uploaded ID photo is checked for quality (mainly blurriness), with a heatmap showing where the problem is, and the data is extracted and validated. Based on the quality score:
+
+- **Good quality:** the ID passes to the next step automatically.
+- **Doubtful quality or unclear data:** the case is sent to a bank admin for manual verification.
+- **Very poor quality (data cannot be read):** the customer is told immediately why the photo was rejected and asked to recapture it.
+
+AI supports and explains; final decisions on doubtful cases are made by a human admin.
+
+### Parked problems
+
+| Problem | Why parked | Next step |
 |---|---|---|
-| A | Document rework loop: fixable document issues (blurry, expired, mismatched) are found only after slow manual review | _Under evaluation_ |
-| B | Customers with non-standard names or documents get stuck in manual review or are unfairly rejected | _Under evaluation_ |
-| C | Reviewer overload: every case is reviewed from scratch without a summary | _Under evaluation_ |
-
-### Selected problem
-
-_TBD_
-
-### Parked problems, reasons and next steps
-
-_TBD_
-
-## Solution Summary
-
-_TBD_
-
-## Technology Stack (planned)
-
-| Layer | Choice |
-|---|---|
-| Frontend | React + TypeScript (Vite) |
-| Backend / API | Python, FastAPI |
-| Data store | SQLite |
-| Image quality checks | OpenCV (deterministic) |
-| AI | LLM extraction, RAG over policy knowledge base, controlled agent workflow (mock mode available) |
-| Testing | pytest, Playwright |
+| Customers with non-standard names or documents (initials, transliterated names, name changes) are stuck in manual review or rejected unfairly | Needs realistic name-variation data and a fairness evaluation that does not fit the hackathon time | Build a synthetic name-variation test set and measure manual-review rates across groups |
+| Reviewer overload: every case is reviewed from scratch | Partly addressed by our admin review queue; a full reviewer tool is a separate product | Add AI case summaries with evidence links for reviewers |
 
 ## Repository Structure
 
 ```
 .
-├── backend/            # FastAPI service: API, rules engine, AI orchestration
+├── backend/            # API service, business rules, AI orchestration
 │   ├── app/
 │   │   ├── api/        # HTTP routes
 │   │   ├── core/       # config, security
 │   │   ├── models/     # data models / schemas
 │   │   ├── services/   # business logic, rules engine
-│   │   └── ai/         # extraction, RAG, agent workflow
+│   │   └── ai/         # assistant, RAG, document extraction
 │   └── tests/
-├── frontend/           # React UI (customer + reviewer screens)
-├── policy/             # policy-as-code: single source for rules and RAG
+├── frontend/           # web UI (customer + admin screens)
+├── policy/             # bank policy knowledge base (source for rules and RAG)
 ├── prompts/            # versioned prompts used by the AI component
 ├── data/synthetic/     # synthetic test data only, never real personal data
-├── evaluation/         # AI evaluation harness and results
+├── evaluation/         # AI evaluation and results
 └── docs/
     ├── 01-problem-framing.md
     ├── 02-design.md
     └── diagrams/
 ```
-
-## Setup and Run
-
-_TBD_
-
-## Tests
-
-_TBD_
-
-## Implemented vs Simulated
-
-_TBD_
-
-## Assumptions
-
-_TBD_. Each claim in the docs is labelled **Given**, **Researched**, **Assumption** or **Hypothesis**.
-
-## AI Design Note
-
-_TBD: model/service used, prompts and context, guardrails, human review points, evaluation results, known failure modes._
-
-## Known Limitations
-
-_TBD_
 
 ## Data and Secrets
 
