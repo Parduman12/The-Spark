@@ -4,9 +4,10 @@
 
 **Team name:** The Spark
 
-| Name | Role |
-|---|---|
-| Dushyant | AI Full Stack Developer |
+**Participants:**
+- Dushyant
+- Parduman
+- Himanshu
 
 ## Challenge (Given)
 
