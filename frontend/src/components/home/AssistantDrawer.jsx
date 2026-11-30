@@ -48,11 +48,23 @@ export default function AssistantDrawer({ initialQuery, defaultAccount, onClose,
     }
     setInputError('');
     setInput('');
+    // Give the assistant the conversation so far and where the customer is in the flow,
+    // so short replies like "done" or "yes" are understood.
+    const history = items
+      .filter((m) => m.text)
+      .slice(-10)
+      .map((m) => ({ role: m.from === 'user' ? 'user' : 'assistant', text: m.kind === 'suggest' ? `${m.text} Suggested: ${accountName(m.account)}.` : m.text }));
+    const context = {
+      account: rec?.account ?? null,
+      confirmed,
+      checklist: rec ? rec.checklist.map((c) => ({ label: c.label, ready: Boolean(checks[c.k]) })) : [],
+    };
     setItems((m) => [...m, { from: 'user', text: q }]);
     setBusy(true);
     try {
-      const res = await api.chat(q);
-      if (res.account) {
+      const res = await api.chat(q, { history, context });
+      // Only show a new suggestion card when the suggested account actually changes.
+      if (res.account && res.account !== rec?.account) {
         setRec(res);
         setConfirmed(false);
         setChecks(Object.fromEntries(res.checklist.map((c) => [c.k, c.k === 'cam'])));
@@ -79,6 +91,20 @@ export default function AssistantDrawer({ initialQuery, defaultAccount, onClose,
   const ready = list.filter((c) => checks[c.k]).length;
   const all = list.length > 0 && ready === list.length;
   const acc = rec ? ACCOUNTS.find((a) => a.id === rec.account) : null;
+  const continueRef = useRef(null);
+
+  // When everything is ticked, say what to do next and bring the Continue button into view.
+  const announced = useRef(false);
+  useEffect(() => {
+    if (!all) {
+      announced.current = false;
+      return;
+    }
+    if (announced.current) return;
+    announced.current = true;
+    setItems((m) => [...m, { from: 'bot', text: 'All set, you have everything ready. Press “Continue application” below and I’ll open the form with your account type filled in.' }]);
+    setTimeout(() => continueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 150);
+  }, [all]);
 
   return (
     <Modal label="AI onboarding assistant" onClose={onClose} align="right">
@@ -120,7 +146,11 @@ export default function AssistantDrawer({ initialQuery, defaultAccount, onClose,
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => setConfirmed(true)}
+                    onClick={() => {
+                      if (confirmed) return;
+                      setConfirmed(true);
+                      setItems((m) => [...m, { kind: 'checklist' }]);
+                    }}
                     aria-pressed={confirmed}
                     className={cx('h-8 cursor-pointer rounded-lg border-0 px-3 text-[13px] font-semibold', confirmed ? 'bg-positive text-white' : 'bg-action text-white hover:bg-action-hover')}
                   >
@@ -133,6 +163,29 @@ export default function AssistantDrawer({ initialQuery, defaultAccount, onClose,
               ) : null}
               {m.citations?.length > 0 && <div className="mt-2.5 text-xs text-ink-subtle">Based on policy {m.citations.join(', ')}</div>}
             </Bubble>
+          ) : m.kind === 'checklist' ? (
+            // Only the latest checklist is shown (a new account suggestion replaces it).
+            rec && confirmed && i === items.map((x) => x.kind).lastIndexOf('checklist') ? (
+              <Bubble key={i} from="bot" wide>
+                <div className="mb-2.5">Before we start, please tick what you have ready:</div>
+                <div className="flex flex-col gap-1.5">
+                  {list.map((c) => {
+                    const on = !!checks[c.k];
+                    return (
+                      <label key={c.k} className={cx('flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 py-2.5', on ? 'border-positive bg-positive-soft' : 'border-line bg-white')}>
+                        <input type="checkbox" checked={on} onChange={() => setChecks({ ...checks, [c.k]: !on })} className="m-0 size-[18px] accent-positive" />
+                        <span className="flex-1">
+                          <b className="font-semibold">{c.label}</b> <span className="text-ink-subtle">· {c.hint}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <div className="mt-3 text-[13px] text-ink-muted">
+                  Then we’ll verify: <b>ID photo check</b> → <b>face match</b>.
+                </div>
+              </Bubble>
+            ) : null
           ) : (
             <Bubble key={i} from={m.from} flagged={m.flagged}>
               {m.text}
@@ -149,53 +202,33 @@ export default function AssistantDrawer({ initialQuery, defaultAccount, onClose,
           </div>
         )}
 
-        {rec && confirmed && (
-          <>
-            <Bubble from="bot" wide>
-              <div className="mb-2.5">Before we start, please tick what you have ready:</div>
-              <div className="flex flex-col gap-1.5">
-                {list.map((c) => {
-                  const on = !!checks[c.k];
-                  return (
-                    <label key={c.k} className={cx('flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 py-2.5', on ? 'border-positive bg-positive-soft' : 'border-line bg-white')}>
-                      <input type="checkbox" checked={on} onChange={() => setChecks({ ...checks, [c.k]: !on })} className="m-0 size-[18px] accent-positive" />
-                      <span className="flex-1">
-                        <b className="font-semibold">{c.label}</b> <span className="text-ink-subtle">· {c.hint}</span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-              <div className="mt-3 text-[13px] text-ink-muted">
-                Then we’ll verify: <b>ID photo check</b> → <b>face match</b> → <b>address check</b>.
-              </div>
-            </Bubble>
-
-            <div className="dark relative overflow-hidden rounded-2xl bg-brand p-[18px] text-white">
-              <div className="absolute inset-x-[18px] top-0 h-0.5 bg-brass" />
-              <div className="flex justify-between text-xs text-on-brand-muted">
-                <span>Your application</span>
-                <span className="num">
-                  {ready} of {list.length} ready
-                </span>
-              </div>
-              <div className="mt-1.5 font-display text-lg font-bold">{acc.name}</div>
-              <div className="my-3 h-1.5 overflow-hidden rounded-full bg-brand-2">
-                <div className="h-1.5 rounded-full bg-[#3BBF8A] transition-[width]" style={{ width: `${Math.round((ready / list.length) * 100)}%` }} />
-              </div>
-              <div className="text-[13px] text-on-brand-muted">Pre-filled from our chat: account type{rec.occupation ? ', occupation' : ''}</div>
-              <button
-                type="button"
-                disabled={!all}
-                onClick={() => onUseForm(rec.account, { occupation: rec.occupation })}
-                className={cx('mt-3.5 h-11 w-full rounded-[10px] border-0 text-[15px] font-semibold', all ? 'cursor-pointer bg-white text-brand hover:bg-sunken' : 'cursor-not-allowed bg-brand-2 text-on-brand-muted')}
-              >
-                {all ? 'Continue application' : 'Tick all items to continue'}
-              </button>
-            </div>
-          </>
-        )}
       </div>
+
+      {/* Application summary pinned above the message box, so "Continue" is always visible. */}
+      {rec && confirmed && (
+        <div ref={continueRef} className="dark relative border-t border-line bg-brand px-5 py-3.5 text-white">
+          <div className="absolute inset-x-5 top-0 h-0.5 bg-brass" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs text-on-brand-muted">
+                Your application · <span className="num">{ready} of {list.length} ready</span>
+              </div>
+              <div className="truncate font-display text-base font-bold">{acc.name}</div>
+            </div>
+            <button
+              type="button"
+              disabled={!all}
+              onClick={() => onUseForm(rec.account, { occupation: rec.occupation })}
+              className={cx('h-10 shrink-0 rounded-[10px] border-0 px-4 text-sm font-semibold', all ? 'cursor-pointer bg-white text-brand hover:bg-sunken' : 'cursor-not-allowed bg-brand-2 text-on-brand-muted')}
+            >
+              {all ? 'Continue application' : 'Tick all items'}
+            </button>
+          </div>
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-brand-2">
+            <div className="h-1 rounded-full bg-[#3BBF8A] transition-[width]" style={{ width: `${Math.round((ready / list.length) * 100)}%` }} />
+          </div>
+        </div>
+      )}
 
       <form
         className="flex gap-2 border-t border-line px-4 py-3"

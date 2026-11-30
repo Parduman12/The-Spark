@@ -99,7 +99,14 @@ export default function ResumeModal({ appId, onClose, onContinue }) {
               </li>
             ))}
           </ol>
-          {p.action && (
+          {/* Only the browser that started the application (holds its token) can continue it.
+              The live API never returns personal details to a status lookup. */}
+          {p.action && !(state.c.applicant || (draft.id === state.c.id && draft.token)) && (
+            <p className="m-0 rounded-[10px] bg-action-soft px-3.5 py-3 text-sm leading-5 text-ink">
+              To {p.action.toLowerCase()}, continue on the device you applied from, or raise a ticket below and we’ll help.
+            </p>
+          )}
+          {p.action && (state.c.applicant || (draft.id === state.c.id && draft.token)) && (
             <Button
               className="w-full"
               onClick={() => {
@@ -107,8 +114,8 @@ export default function ResumeModal({ appId, onClose, onContinue }) {
                 update({
                   id: c.id,
                   account: c.account,
-                  personal: c.applicant,
-                  address: { ...c.address, sameAddress: true },
+                  personal: c.applicant ?? draft.personal,
+                  address: c.address ? { ...c.address, sameAddress: true } : draft.address,
                   idCheck: null,
                   selfie: { taken: false, image: null, simulated: true },
                   step: p.action === 'Retake ID photo' ? 4 : 2,

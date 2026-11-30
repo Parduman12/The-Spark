@@ -17,15 +17,14 @@ const EXAMPLES = [
 const STEPS = [
   { n: '1', title: 'Tell us what you need', body: 'Chat with the assistant or fill in the form. You get the right account and a document checklist.' },
   { n: '2', title: 'Add your ID', body: 'Upload a photo or use your camera. We check the image quality on the spot.' },
-  { n: '3', title: 'We check it', body: 'Clear IDs are verified automatically. Anything unclear goes to a person, never a silent rejection.' },
+  { n: '3', title: 'We check it', body: 'We instantly check that your photo is a clear PAN card. A Spark Bank team member then verifies it, never a silent rejection.' },
   { n: '4', title: 'Your account is ready', body: 'We set up your account and tell you exactly how to start using it.' },
 ];
 
 const SAMPLE_STATS = [
-  { label: 'Image sharpness', value: 62, display: '62%', color: '#9A5800' },
-  { label: 'Document type match', value: 96, display: '96%', color: '#0B7A50' },
-  { label: 'Fields read', value: 83, display: '5 / 6', color: '#1A56C9' },
-  { label: 'Details match form', value: 80, display: '4 / 5', color: '#1A56C9' },
+  { label: 'Image quality', value: 62, display: '62%', color: '#9A5800' },
+  { label: 'Document type', value: 96, display: '96%', color: '#0B7A50' },
+  { label: 'Suspicion score', value: 8, display: 'Low', color: '#0B7A50' },
 ];
 
 const TAG_TONE = {
@@ -207,8 +206,8 @@ export default function Home() {
               </p>
               <div className="flex flex-col gap-3">
                 {[
-                  ['Verified', 'text-positive', 'bg-positive-soft', 'Clear photo, genuine ID, details match. You move on to the next step.'],
-                  ['Staff review', 'text-warning', 'bg-warning-soft', 'Readable but unclear, or details don’t match. A Spark Bank team member checks it and decides.'],
+                  ['Staff verification', 'text-positive', 'bg-positive-soft', 'A readable PAN card photo is saved and a Spark Bank team member verifies it. You can carry on meanwhile.'],
+                  ['Not a PAN card', 'text-warning', 'bg-warning-soft', 'If the photo isn’t a PAN card, we tell you within seconds so you can upload the right one.'],
                   ['Retake photo', 'text-negative', 'bg-negative-soft', 'Too blurry to read. We tell you straight away so you can upload a clearer photo.'],
                 ].map(([tag, ink, bg, text]) => (
                   <div key={tag} className={cx('flex items-start gap-3.5 rounded-[10px] px-4 py-3.5', bg)}>
@@ -229,9 +228,8 @@ export default function Home() {
                 <div className="absolute left-[100px] top-16 h-3 w-40 rounded-sm bg-[#B8C2D0]" />
                 <div className="absolute left-[100px] top-[88px] h-3 w-[120px] rounded-sm bg-[#B8C2D0]" />
                 <div className="absolute left-[100px] top-[112px] h-3 w-[140px] rounded-sm bg-[#B8C2D0]" />
-                <div className="absolute -bottom-10 -right-[30px] h-40 w-[220px] rounded-full bg-[radial-gradient(closest-side,rgba(191,51,40,0.55),rgba(224,160,74,0.35)_55%,rgba(224,160,74,0)_100%)]" />
               </div>
-              <p className="mb-4 mt-2 text-xs text-ink-subtle">Heatmap: blur detected in the lower-right corner</p>
+              <p className="mb-4 mt-2 text-xs text-ink-subtle">Photo readable but not fully clear: a team member will check it</p>
               <StatBars items={SAMPLE_STATS} labelWidth={140} />
             </div>
           </div>

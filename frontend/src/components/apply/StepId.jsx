@@ -9,7 +9,7 @@ import { makeDemoCard } from '../../services/demoCard.js';
 
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp'];
 
-// Customers see a plain message only. The heatmap, scores and reasons are for staff (admin dashboard).
+// Customers see a plain message only. Scores and reasons are for staff (admin dashboard).
 const OUTCOME = {
   VERIFIED: {
     title: 'Image is clear',
@@ -30,6 +30,9 @@ const OUTCOME = {
     body: 'We couldn’t read your ID from this photo. Upload a clearer one: lay the card flat in good light and hold steady.',
   },
 };
+
+/** Colours come from the route; the wording comes from the server when it sends one (e.g. "not a PAN card"). */
+const outcomeFor = (v) => (v ? { ...OUTCOME[v.route], ...(v.title ? { title: v.title } : {}), ...(v.body ? { body: v.body } : {}) } : null);
 
 const readFile = (file) =>
   new Promise((resolve, reject) => {
@@ -56,7 +59,10 @@ export default function StepId() {
       setBusy(true);
       setError('');
       try {
-        const result = await api.verifyId({ image, fileName, form: draft.personal });
+        // Make sure the application exists on the server (gets its ID and this browser's token).
+        const { id, token } = await api.ensureApplication(draft);
+        if (id !== draft.id || token !== draft.token) update({ id, token });
+        const result = await api.verifyId({ image, fileName, form: draft.personal, id, token });
         update({ idCheck: result });
         setCam(false);
       } catch (e) {
@@ -65,7 +71,7 @@ export default function StepId() {
         setBusy(false);
       }
     },
-    [draft.personal, update],
+    [draft, update],
   );
 
   async function takeFile(file) {
@@ -75,7 +81,7 @@ export default function StepId() {
     verify(await readFile(file), file.name);
   }
 
-  const outcome = v && OUTCOME[v.route];
+  const outcome = outcomeFor(v);
 
   return (
     <>
@@ -124,7 +130,7 @@ export default function StepId() {
               </div>
             )
           ) : v ? (
-            <IdCard image={v.image} showHeat={false} label="Your PAN card photo" />
+            <IdCard image={v.image} label="Your PAN card photo" />
           ) : (
             <div
               onDragOver={(e) => {
@@ -216,6 +222,7 @@ export default function StepId() {
                 ['blurry', 'Slightly blurry'],
                 ['unreadable', 'Very blurry'],
                 ['tampered', 'Edited card'],
+                ['notpan', 'Not a PAN card'],
               ].map(([k, label]) => (
                 <button
                   key={k}
@@ -223,7 +230,7 @@ export default function StepId() {
                   disabled={busy}
                   onClick={() => {
                     const card = makeDemoCard(k, draft.personal);
-                    verify(card.image, k === 'tampered' ? 'demo-tampered.jpg' : card.fileName);
+                    verify(card.image, card.fileName);
                   }}
                   className="h-8 cursor-pointer rounded-full border border-line bg-white px-3 text-[13px] font-semibold text-ink-muted hover:border-action hover:text-action disabled:opacity-60"
                 >

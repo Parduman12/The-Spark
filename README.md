@@ -9,6 +9,14 @@
 - Parduman
 - Himanshu
 
+## Team Responsibilities
+
+| Role | Team Members |
+|---|---|
+| Frontend Development | Dushyant, Himanshu |
+| Backend Development | Parduman, Dushyant |
+| AI & RAG Implementation | Himanshu, Parduman |
+
 ## Challenge (Given)
 
 An organisation needs to take a prospective individual customer from **initial interest to an active relationship**. The onboarding journey may involve:

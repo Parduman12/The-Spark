@@ -1,6 +1,5 @@
-import { useRef, useState } from 'react';
-import { Checkbox, Input, Select, TextButton, cx } from '../ui.jsx';
-import { ACCOUNTS, MAX_UPLOAD_MB, PAN_PATTERN } from '../../config.js';
+import { Checkbox, Input, Select, cx } from '../ui.jsx';
+import { ACCOUNTS, PAN_PATTERN } from '../../config.js';
 import { useDraft } from '../../context/DraftContext.jsx';
 
 const STATES = ['Andhra Pradesh', 'Delhi', 'Gujarat', 'Karnataka', 'Kerala', 'Maharashtra', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal'];
@@ -33,7 +32,6 @@ export function validateAddress(a) {
   if (!a.city.trim()) e.city = 'Enter your city.';
   if (!a.state) e.state = 'Choose your state.';
   if (!/^[1-9]\d{5}$/.test(a.pin)) e.pin = 'Enter a 6-digit PIN code.';
-  if (!a.proofFile) e.proofFile = 'Upload one address proof.';
   return e;
 }
 
@@ -124,18 +122,9 @@ export function StepPersonal({ errors, setErrors }) {
 export function StepAddress({ errors, setErrors }) {
   const { draft, update } = useDraft();
   const a = draft.address;
-  const fileRef = useRef(null);
-  const [drag, setDrag] = useState(false);
   const set = (k, fmt) => (e) => {
     update({ address: { ...a, [k]: fmt ? fmt(e.target.value) : e.target.value } });
     if (errors[k]) setErrors({ ...errors, [k]: undefined });
-  };
-  const takeFile = (file) => {
-    if (!file) return;
-    if (!/^(image\/(jpeg|png)|application\/pdf)$/.test(file.type)) return setErrors({ ...errors, proofFile: 'Upload a JPG, PNG or PDF.' });
-    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) return setErrors({ ...errors, proofFile: `The file is larger than ${MAX_UPLOAD_MB} MB.` });
-    update({ address: { ...a, proofFile: file.name } });
-    setErrors({ ...errors, proofFile: undefined });
   };
   return (
     <>
@@ -149,42 +138,6 @@ export function StepAddress({ errors, setErrors }) {
       <Checkbox className="mt-5" checked={a.sameAddress} onChange={() => update({ address: { ...a, sameAddress: !a.sameAddress } })}>
         My permanent address is the same
       </Checkbox>
-      <div className="mt-6 flex flex-wrap items-stretch gap-4">
-        <Select className="flex-[1_1_220px]" label="Address proof" value={a.proofType} onChange={set('proofType')} options={['Aadhaar card', 'Electricity bill (last 3 months)', 'Passport']} />
-        <div className="grid flex-[2_1_320px] gap-1.5">
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDrag(true);
-            }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDrag(false);
-              takeFile(e.dataTransfer.files?.[0]);
-            }}
-            className={cx('flex items-center gap-3.5 rounded-xl border-2 border-dashed p-[18px]', errors.proofFile ? 'border-negative bg-negative-soft' : drag ? 'border-action bg-action-soft' : 'border-line-strong bg-page')}
-          >
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth="1.5" aria-hidden="true">
-              <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-            </svg>
-            <div className="flex-1">
-              {a.proofFile ? (
-                <div className="text-sm font-semibold">
-                  {a.proofFile} · <TextButton onClick={() => fileRef.current?.click()}>replace</TextButton>
-                </div>
-              ) : (
-                <div className="text-sm font-semibold">
-                  Drop the file here or <TextButton onClick={() => fileRef.current?.click()}>browse</TextButton>
-                </div>
-              )}
-              <div className="text-xs text-ink-subtle">JPG, PNG or PDF, up to {MAX_UPLOAD_MB} MB</div>
-            </div>
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" aria-label="Upload address proof" onChange={(e) => takeFile(e.target.files?.[0])} />
-          </div>
-          {errors.proofFile && <span className="text-xs text-negative">{errors.proofFile}</span>}
-        </div>
-      </div>
     </>
   );
 }

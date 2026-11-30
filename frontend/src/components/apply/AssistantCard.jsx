@@ -5,7 +5,7 @@ import { api } from '../../services/api.js';
 const ACCOUNT_TIP = {
   student: 'You told me you’re a student, so Student Savings has no minimum balance.',
   salary: 'A Salary Account has zero balance while your employer credits your salary.',
-  savings: 'A Savings Account works for most people with a PAN card and address proof.',
+  savings: 'A Savings Account works for most people with a PAN card.',
 };
 
 export default function AssistantCard({ step, account, onClose }) {

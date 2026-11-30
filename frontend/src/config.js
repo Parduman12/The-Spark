@@ -2,7 +2,8 @@
 export const BANK_NAME = 'Spark Bank';
 
 export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false';
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api';
+// '/api' is forwarded to the backend by the Vite dev server (see vite.config.js).
+export const API_URL = import.meta.env.VITE_API_URL ?? '/api';
 
 // Image quality score thresholds (0-100), calibrated on synthetic test cards.
 export const QUALITY = { verified: 70, readable: 40 };
@@ -20,7 +21,7 @@ export const ACCOUNTS = [
     formBody: 'Everyday banking with a debit card and UPI.',
     rate: '[RATE]% p.a.',
     min: '₹[AMOUNT]',
-    why: ['Works for most people with a PAN card and address proof', 'Debit card, UPI and online banking included'],
+    why: ['Works for most people with a PAN card', 'Debit card, UPI and online banking included'],
   },
   {
     id: 'student',

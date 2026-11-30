@@ -12,7 +12,7 @@ import { api } from '../services/api.js';
 const STEPS = [
   { t: 'Account', sub: 'Choose what to open', intro: 'Pick the account that fits you.' },
   { t: 'Personal details', sub: 'Name, contact, PAN', intro: 'Enter your details exactly as they appear on your PAN card.' },
-  { t: 'Address', sub: 'Where you live', intro: 'Tell us where you live now and upload one address proof.' },
+  { t: 'Address', sub: 'Where you live', intro: 'Tell us where you live now.' },
   { t: 'ID verification', sub: 'PAN card photo', intro: 'Upload a photo of your PAN card or use your camera. We check it straight away.' },
   { t: 'Face verification', sub: 'Live selfie', intro: 'We match a live selfie to the photo on your ID.' },
   { t: 'Review and submit', sub: 'Check everything', intro: 'Check your details. You can still edit any section.' },

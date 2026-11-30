@@ -12,13 +12,27 @@ const now = () => new Date().toISOString();
 
 export const newApplicationId = () => `SPK-${Math.floor(205000 + Math.random() * 790000)}`;
 
-async function http(path, { method = 'GET', body, token, form } = {}) {
-  const res = await fetch(`${API_URL}${path}`, {
-    method,
-    headers: { ...(form ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: form ?? (body ? JSON.stringify(body) : undefined),
-  });
+async function http(path, { method = 'GET', body, token, appToken, form } = {}) {
+  let res;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: {
+        ...(form ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(appToken ? { 'X-Application-Token': appToken } : {}),
+      },
+      body: form ?? (body ? JSON.stringify(body) : undefined),
+    });
+  } catch {
+    throw new Error('Can’t reach the Spark Bank server. Check your connection and try again.');
+  }
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) {
+    // Staff session expired: send them back to sign in.
+    sessionStorage.removeItem('spark.staff');
+    window.location.assign('/admin/login');
+  }
   if (!res.ok) throw new Error(data.message ?? `Request failed (${res.status})`);
   return data;
 }
@@ -35,8 +49,12 @@ const STATUS_FROM_ROUTE = { VERIFIED: 'VERIFIED', REVIEW: 'IN_REVIEW', RETAKE: '
 
 /* ---------------- Demo mode ---------------- */
 const mock = {
-  chat: (message) => mockChat(message),
+  chat: (message, opts) => mockChat(message, opts),
   help: (message) => mockHelp(message),
+
+  async ensureApplication(draft) {
+    return { id: draft.id, token: draft.token ?? null };
+  },
 
   async verifyId({ image, fileName, form }) {
     const small = await downscale(image);
@@ -125,18 +143,39 @@ const mock = {
 
 /* ---------------- Real backend ---------------- */
 const real = {
-  chat: (message) => http('/assistant/chat', { method: 'POST', body: { message } }),
+  chat: (message, { history = [], context = null } = {}) => http('/assistant/chat', { method: 'POST', body: { message, history, context } }),
   help: (message) => http('/help/chat', { method: 'POST', body: { message } }),
-  async verifyId({ image, fileName, form }) {
-    const blob = await (await fetch(image)).blob();
-    const body = new FormData();
-    body.append('image', blob, fileName || 'id-photo.jpg');
-    body.append('form', JSON.stringify(form));
-    return http('/documents/verify', { method: 'POST', form: body });
+  /** The server issues the application ID and a secret token that only this browser holds. */
+  async ensureApplication(draft) {
+    if (draft.token) return { id: draft.id, token: draft.token };
+    return http('/applications', { method: 'POST' });
   },
-  submitApplication: (draft) => http('/applications', { method: 'POST', body: draft }),
+  async verifyId({ image, fileName, form, id, token }) {
+    const small = await downscale(image, 1400, 0.9);
+    const blob = await (await fetch(small)).blob();
+    const body = new FormData();
+    body.append('image', blob, (fileName || 'id-photo').replace(/\.\w+$/, '') + '.jpg');
+    body.append('form', JSON.stringify({ name: form.name, dob: form.dob, pan: form.pan }));
+    const res = await http(`/applications/${id}/documents`, { method: 'POST', form: body, appToken: token });
+    // The server returns only the route and a message; the photo preview stays in the browser.
+    return { route: res.route, title: res.title, body: res.body, image: small, analysedAt: now() };
+  },
+  submitApplication: (draft) =>
+    http(`/applications/${draft.id}/submit`, {
+      method: 'POST',
+      appToken: draft.token,
+      body: {
+        account: draft.account,
+        purpose: draft.purpose,
+        branch: draft.branch,
+        personal: draft.personal,
+        address: draft.address,
+        selfie: { taken: Boolean(draft.selfie.taken), skipped: Boolean(draft.selfie.skipped) },
+        confirmed: Boolean(draft.confirmed),
+      },
+    }),
   getApplication: (id) => http(`/applications/${encodeURIComponent(id)}`),
-  raiseTicket: (ticket) => http('/tickets', { method: 'POST', body: ticket }),
+  raiseTicket: (t) => http('/tickets', { method: 'POST', body: { topic: t.topic, appId: t.appId, message: t.message, file: t.file } }),
   staffLogin: (username, password) => http('/admin/login', { method: 'POST', body: { username, password } }),
   listCases: () => http('/admin/reviews', { token: staffToken() }),
   decide: (id, state, payload) => http(`/admin/reviews/${id}/decision`, { method: 'POST', body: { state, ...payload }, token: staffToken() }),

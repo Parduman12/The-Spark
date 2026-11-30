@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import IdCard from '../../components/IdCard.jsx';
 import { Badge, Button, SparkMark, SrLabel, StatBars, cx } from '../../components/ui.jsx';
-import { QUALITY, accountName } from '../../config.js';
+import { accountName } from '../../config.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { api } from '../../services/api.js';
 import { statRows } from '../../services/mockVerification.js';
@@ -53,13 +53,11 @@ const FILTERS = {
 };
 
 function CaseDetail({ c, onDecide, onUndo, busy }) {
-  const [heat, setHeat] = useState(true);
   const [reason, setReason] = useState(REASONS[0]);
   const [note, setNote] = useState('');
   const v = c.verification;
   const st = ST[c.status] ?? ST.IN_REVIEW;
   const open = c.status === 'IN_REVIEW';
-  const blobSize = v && v.score < QUALITY.readable ? '130%' : undefined;
 
   useEffect(() => {
     setNote('');
@@ -82,21 +80,17 @@ function CaseDetail({ c, onDecide, onUndo, busy }) {
         <>
           <div className="mt-5 flex flex-wrap gap-6">
             <div className="min-w-0 flex-[1_1_300px]">
-              <IdCard
-                image={v.image}
-                heatmap={v.quality?.heatmap}
-                blob={v.kind !== 'clear' && v.kind !== 'mismatch' ? { x: v.hx, y: v.hy, size: blobSize } : null}
-                showHeat={heat}
-                dobFlag={v.kind === 'suspicious'}
-                label="Customer’s ID photo"
-              />
-              <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-[13px] text-ink-muted">
-                <input type="checkbox" checked={heat} onChange={() => setHeat(!heat)} className="m-0 size-4 accent-action" />
-                Show blur heatmap
-              </label>
+              <IdCard image={v.image} dobFlag={v.kind === 'suspicious'} label="Customer’s ID photo" />
+              {v.image ? (
+                <a href={v.image} target="_blank" rel="noreferrer" className="mt-2.5 inline-block text-[13px] font-semibold text-action hover:underline">
+                  Open full-size photo
+                </a>
+              ) : (
+                <p className="mb-0 mt-2.5 text-[13px] text-ink-subtle">{v.route === 'RETAKE' ? 'Photo was unreadable and was not stored.' : 'No photo stored for this case.'}</p>
+              )}
             </div>
             <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-2.5">
-              <StatBars items={statRows(v, { forStaff: true })} labelWidth={130} />
+              <StatBars items={statRows(v)} labelWidth={130} />
               <div className="mt-1.5 rounded-xl bg-brass-soft px-3.5 py-3">
                 <div className="text-xs font-bold text-brass-ink">AI SUMMARY · ADVISORY ONLY{v.simulated ? ' · SIMULATED' : ''}</div>
                 <p className="mb-0 mt-1.5 text-sm leading-5 text-ink">{v.ai}</p>
@@ -226,9 +220,9 @@ function AuditLog({ cases }) {
 
 function Policy() {
   const rows = [
-    ['Quality score 70 or more, details match, no suspicion', 'Verified automatically', 'positive'],
-    ['Quality score 40–69, or a detail differs, or suspicion is high', 'Sent to staff review', 'warning'],
     ['Quality score below 40 (unreadable)', 'Customer asked to retake the photo', 'negative'],
+    ['Quick AI check: not a PAN card, or suspicion above 80%', 'Customer asked to upload a PAN card', 'negative'],
+    ['Readable PAN card photo', 'Saved and sent to you for manual verification', 'warning'],
   ];
   return (
     <section className="max-w-[880px] rounded-2xl border border-line bg-white p-6">
@@ -244,7 +238,7 @@ function Policy() {
       </div>
       <h3 className="mb-2 mt-6 font-display text-base font-bold">Your role</h3>
       <ul className="m-0 pl-5 text-sm leading-6 text-ink-muted">
-        <li>The AI summary is advisory only. It never approves or rejects anyone.</li>
+        <li>Every accepted ID is verified by a person. The AI only filters out unusable photos and writes an advisory summary; it never approves anyone.</li>
         <li>Choose a reason and add a note for corrections and rejections so the customer knows what to do.</li>
         <li>Name variations (initials, transliteration) are common and are not by themselves a reason to reject.</li>
         <li>Every decision, and every undo, is recorded in the audit log.</li>

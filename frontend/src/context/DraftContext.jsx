@@ -7,12 +7,13 @@ const DraftContext = createContext(null);
 
 const blank = (account = 'savings') => ({
   id: newApplicationId(),
+  token: null, // issued by the server in live mode; proves this browser owns the draft
   step: 1,
   account,
   purpose: 'Savings and everyday spending',
   branch: '',
   personal: { name: '', dob: '', gender: '', mobile: '', email: '', pan: '', occupation: '' },
-  address: { l1: '', l2: '', city: '', state: '', pin: '', proofType: 'Aadhaar card', proofFile: '', sameAddress: true },
+  address: { l1: '', l2: '', city: '', state: '', pin: '', sameAddress: true },
   idCheck: null,
   selfie: { taken: false, image: null, simulated: true },
   prefilled: [],

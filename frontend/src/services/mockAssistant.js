@@ -17,7 +17,6 @@ const OCCUPATION = { student: 'Student', salary: 'Salaried', savings: '' };
 export function checklistFor(account) {
   return [
     { k: 'pan', label: 'PAN card', hint: 'photo or camera' },
-    { k: 'addr', label: 'Address proof', hint: 'Aadhaar or utility bill' },
     ...(account === 'student' ? [{ k: 'sid', label: 'Student ID or admission letter', hint: 'upload' }] : []),
     ...(account === 'salary' ? [{ k: 'sal', label: 'Salary slip or offer letter', hint: 'last 3 months' }] : []),
     { k: 'cam', label: 'A device with a camera', hint: 'for the live selfie' },
@@ -41,14 +40,28 @@ function guard(text) {
 }
 
 /** Onboarding assistant: suggests an account and a checklist. */
-export async function mockChat(message) {
+const ACK = /^(done|ok(ay)?|yes|yep|yeah|sure|ready|all set|got it|perfect|great|fine|ho gaya|haan|thanks?|thank you)[\s.!]*$/i;
+
+/** What to say when the customer replies "done"/"ok" in the middle of the flow. */
+export function nextStepReply(context) {
+  if (!context?.account) return null;
+  if (!context.confirmed) return 'Great. If the suggested account suits you, press “Yes, this one” and I’ll show you the documents to keep ready.';
+  const missing = (context.checklist ?? []).filter((c) => !c.ready).map((c) => c.label);
+  return missing.length
+    ? `Almost there. Please tick the remaining items in the checklist: ${missing.join(', ')}. Then press “Continue application”.`
+    : 'You have everything ready. Press “Continue application” at the bottom and I’ll open the form with your account type filled in.';
+}
+
+export async function mockChat(message, { context } = {}) {
   await wait(650 + Math.random() * 400);
   const text = message.trim();
   const blocked = guard(text);
   if (blocked) return blocked;
+  if (ACK.test(text) && context?.account) return { reply: nextStepReply(context), citations: [] };
 
   const account = detectAccount(text);
   if (!account) {
+    if (context?.account) return { reply: 'I can help with choosing your account, the documents you need and how verification works. What would you like to know?' };
     return { reply: 'Tell me a little more: are you a student, working, or self-employed? And what would you like the account for?' };
   }
   const note = /\b(joint|parent|mother|father)\b/i.test(text)
@@ -59,13 +72,13 @@ export async function mockChat(message) {
     account,
     occupation: OCCUPATION[account],
     checklist: checklistFor(account),
-    citations: account === 'student' ? ['PRD-STU-01', 'KYC-ID-01', 'KYC-ADDR-01'] : account === 'salary' ? ['PRD-SAL-01', 'KYC-ID-01', 'KYC-ADDR-01'] : ['PRD-SAV-01', 'KYC-ID-01', 'KYC-ADDR-01'],
+    citations: account === 'student' ? ['PRD-STU-01', 'PRD-STU-02', 'KYC-ID-01'] : account === 'salary' ? ['PRD-SAL-01', 'PRD-SAL-02', 'KYC-ID-01'] : ['PRD-SAV-01', 'KYC-ID-01'],
   };
 }
 
 export const HELP_TOPICS = {
   photo: { label: 'ID photo tips', q: 'My ID photo keeps getting rejected. What should I do?', a: 'Most rejections are blur or glare. Before you retake it:', pts: ['Lay the card flat in good, even light', 'Keep all four corners inside the frame', 'Avoid flash and reflections on the card', 'Hold still until the camera focuses'] },
-  docs: { label: 'Documents needed', q: 'Which documents do I need?', a: 'For a savings account you’ll need:', pts: ['PAN card', 'Address proof: Aadhaar or a recent utility bill', 'A live selfie for face verification', 'Students: student ID or admission letter'] },
+  docs: { label: 'Documents needed', q: 'Which documents do I need?', a: 'For a savings account you’ll need:', pts: ['PAN card', 'A live selfie for face verification', 'Students: student ID or admission letter', 'Salary account: a recent salary slip or offer letter'] },
   review: { label: 'Why staff review?', q: 'Why is my ID with staff review?', a: 'A person checks your ID when:', pts: ['The photo is readable but not fully clear', 'A detail doesn’t match your form', 'Something on the card looks unusual'] },
   status: { label: 'Application status', q: 'How do I check my application?', a: 'Enter your application ID under “Already applied?”. You’ll see:', pts: ['Which steps are done', 'Anything we need from you, and why', 'When your account is ready'] },
 };
@@ -92,7 +105,7 @@ export async function mockHelp(message) {
 export const STEP_TIPS = [
   'You told me you’re a student, so Student Savings has no minimum balance.',
   'Your name must match your PAN card letter for letter, including initials.',
-  'A utility bill must be from the last 3 months and show your name.',
+  'Enter the address where you live now. You can update it later at any branch.',
   'Lay the card flat in good light and keep all four corners in the frame.',
   'Face a window or lamp. Avoid strong light behind you.',
   'Check each section. Anything with a staff review tag will be checked by a team member.',

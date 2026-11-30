@@ -20,7 +20,7 @@ export default function StepReview({ goto }) {
   const rows = [
     { title: 'Account', value: `${accountName(draft.account)} · ${draft.purpose}${draft.branch ? ` · ${draft.branch}` : ''}`, ...ok, step: 1 },
     { title: 'Personal details', value: `${p.name || '—'} · DOB ${fmtDate(p.dob)} · PAN ${p.pan || '—'} · ${p.mobile || '—'}`, ...ok, step: 2 },
-    { title: 'Address', value: `${a.l1}${a.l2 ? `, ${a.l2}` : ''}, ${a.city} ${a.pin} · ${a.proofType} uploaded`, ...ok, step: 3 },
+    { title: 'Address', value: `${a.l1}${a.l2 ? `, ${a.l2}` : ''}, ${a.city}, ${a.state} ${a.pin}`, ...ok, step: 3 },
     { title: 'ID verification', value: 'PAN card photo', ...idTag, step: 4 },
     { title: 'Face verification', value: draft.selfie.taken ? 'Live selfie taken' : 'To be done at a branch', ...faceTag, step: 5 },
   ];
