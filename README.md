@@ -58,6 +58,65 @@ AI supports and explains; final decisions on doubtful cases are made by a human 
 | Name variations across a customer's documents (initials, transliterated names, name changes) cause mismatches during verification | Needs realistic name-variation data and a fairness evaluation that does not fit the hackathon time | Build a synthetic name-variation test set and measure manual-review rates across groups |
 | Reviewer overload: every case is reviewed from scratch | Partly addressed by our admin review queue; a full reviewer tool is a separate product | Add AI case summaries with evidence links for reviewers |
 
+## Solution Overview
+
+We are building a web app for the fictional **Spark Bank** with two AI-supported features. AI guides, reads and explains; clear rules and a human admin make the final decisions.
+
+### Feature 1: AI Onboarding Assistant
+
+- The customer describes their situation and what they want in plain language (for example, "I am a student and want to open a savings account").
+- The assistant uses **RAG** over the bank's policy documents to understand the request and explain the options.
+- A **rule engine** decides the final list of required documents and verification steps (ID upload, face verification, address proof).
+- The customer gets a product suggestion and a document checklist, and the application form is **pre-filled** from the conversation.
+- The assistant only answers from bank policy and politely refuses unrelated or unsafe questions.
+
+### Feature 2: Smart ID Verification
+
+- The customer **uploads** an ID image from their device or takes a **live photo** with the camera.
+- A **quality check** measures how blurry the image is and creates a **heatmap** showing the blurry areas.
+- **AI (Gemini vision)** checks whether the image is the expected document (for example, a PAN card), reads its details and looks for signs of tampering.
+- **Rule checks** confirm the ID number format and that the name and date of birth match the application form.
+- A **stats graph** shows image quality, document-type confidence, fields found, checks passed and a suspicion score.
+- **Decision:**
+
+| Result | When | What happens |
+|---|---|---|
+| ✅ Verified | Image is clear, the ID looks genuine and the details match | Customer moves to the next step |
+| 🟡 Admin review | Image is blurry but readable, or the ID looks suspicious, or details do not match | A bank admin verifies it manually |
+| 🔴 Retake photo | Image is too blurry to read | Customer is told why and asked to capture it again |
+
+### Admin (bank staff)
+
+Bank staff log in to a **review dashboard** showing the ID image, heatmap, stats graph and the AI's reasoning, and choose **Approve**, **Request correction** or **Reject**. Every decision is recorded, and the customer's status is updated in the app.
+
+## How It Works
+
+### System architecture
+
+![System architecture](docs/diagrams/system-architecture.svg)
+
+### ID verification flow
+
+![ID verification flow](docs/diagrams/id-verification-flow.svg)
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React (JavaScript) + Vite, Tailwind CSS |
+| Camera capture | react-webcam |
+| Heatmap and stats graph | HTML Canvas, Recharts |
+| Backend / API | Node.js + Express (JavaScript) |
+| File upload | Multer (in memory) |
+| Image quality and heatmap | sharp |
+| AI | Google Gemini API (free tier): chat, vision, embeddings |
+| RAG knowledge store | MongoDB Atlas Vector Search |
+| Database | MongoDB Atlas + Mongoose |
+| Image storage | Cloudinary |
+| Authentication | JWT + bcrypt |
+| Validation and security | zod, helmet, express-rate-limit, CORS |
+| Testing | Vitest, Supertest, Playwright |
+
 ## Repository Structure
 
 ```
