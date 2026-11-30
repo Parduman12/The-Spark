@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="640" viewBox="0 0 680 640" role="img">
+<title>RAG workflows</title>
+<desc>Policy ingestion: admin upload, text extraction, cleaning and chunking, Gemini embeddings, storage in PostgreSQL with pgvector. Customer query: question, embedding, pgvector retrieval, grounded Gemini answer, answer with citations returned. RAG explains policy; the rule engine decides.</desc>
+<style>
+svg{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.th{font-size:14px;font-weight:600}.ts{font-size:12px;fill:#5F5E5A}.hd{font-size:15px;font-weight:600;fill:#2C2C2A}
+.arr{stroke:#73726c;stroke-width:1.5;fill:none}
+.c-gray>rect,rect.c-gray{fill:#F1EFE8;stroke:#5F5E5A}.c-gray>.th{fill:#2C2C2A}.c-gray>.ts{fill:#5F5E5A}
+.c-purple>rect,rect.c-purple{fill:#EEEDFE;stroke:#534AB7}.c-purple>.th{fill:#3C3489}.c-purple>.ts{fill:#534AB7}
+.c-coral>rect,rect.c-coral{fill:#FAECE7;stroke:#993C1D}.c-coral>.th{fill:#712B13}.c-coral>.ts{fill:#993C1D}
+.c-amber>rect{fill:#FAEEDA;stroke:#854F0B}.c-amber>.th{fill:#633806}.c-amber>.ts{fill:#854F0B}
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#73726c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect x="0" y="0" width="680" height="640" fill="#FFFFFF"/>
+
+<text class="hd" x="180" y="36" text-anchor="middle" dominant-baseline="central">A. Policy ingestion</text>
+<text class="hd" x="500" y="36" text-anchor="middle" dominant-baseline="central">B. Customer query</text>
+
+<g class="c-gray"><rect x="30" y="60" width="300" height="56" rx="8" stroke-width="0.5"/><text class="th" x="180" y="78" text-anchor="middle" dominant-baseline="central">Admin uploads policy</text><text class="ts" x="180" y="98" text-anchor="middle" dominant-baseline="central">PDF or DOCX</text></g>
+<line x1="180" y1="116" x2="180" y2="144" class="arr" marker-end="url(#arrow)"/>
+<g class="c-gray"><rect x="30" y="146" width="300" height="56" rx="8" stroke-width="0.5"/><text class="th" x="180" y="164" text-anchor="middle" dominant-baseline="central">Extract text</text><text class="ts" x="180" y="184" text-anchor="middle" dominant-baseline="central">Parse PDF / DOCX content</text></g>
+<line x1="180" y1="202" x2="180" y2="230" class="arr" marker-end="url(#arrow)"/>
+<g class="c-gray"><rect x="30" y="232" width="300" height="56" rx="8" stroke-width="0.5"/><text class="th" x="180" y="250" text-anchor="middle" dominant-baseline="central">Clean and chunk</text><text class="ts" x="180" y="270" text-anchor="middle" dominant-baseline="central">Split into meaningful sections</text></g>
+<line x1="180" y1="288" x2="180" y2="316" class="arr" marker-end="url(#arrow)"/>
+<g class="c-purple"><rect x="30" y="318" width="300" height="56" rx="8" stroke-width="0.5"/><text class="th" x="180" y="336" text-anchor="middle" dominant-baseline="central">Generate embeddings</text><text class="ts" x="180" y="356" text-anchor="middle" dominant-baseline="central">Gemini Embedding API</text></g>
+<line x1="180" y1="374" x2="180" y2="402" class="arr" marker-end="url(#arrow)"/>
+<g class="c-coral"><rect x="30" y="404" width="300" height="56" rx="8" stroke-width="0.5"/><text class="th" x="180" y="422" text-anchor="middle" dominant-baseline="central">Store in PostgreSQL + pgvector</text><text class="ts" x="180" y="442" text-anchor="middle" dominant-baseline="central">Chunks, vectors, metadata</text></g>
+
+<g class="c-gray"><rect x="350" y="60" width="300" height="56" rx="8" stroke-width="0.5"/><text class="th" x="500" y="78" text-anchor="middle" dominant-baseline="central">Customer question</text><text class="ts" x="500" y="98" text-anchor="middle" dominant-baseline="central">Asked in the AI assistant</text></g>
+<line x1="500" y1="116" x2="500" y2="144" class="arr" marker-end="url(#arrow)"/>
+<g class="c-purple"><rect x="350" y="146" width="300" height="56" rx="8" stroke-width="0.5"/><text class="th" x="500" y="164" text-anchor="middle" dominant-baseline="central">Embed question</text><text class="ts" x="500" y="184" text-anchor="middle" dominant-baseline="central">Gemini Embedding API</text></g>
+<line x1="500" y1="202" x2="500" y2="230" class="arr" marker-end="url(#arrow)"/>
+<g class="c-coral"><rect x="350" y="232" width="300" height="56" rx="8" stroke-width="0.5"/><text class="th" x="500" y="250" text-anchor="middle" dominant-baseline="central">Retrieve policy chunks</text><text class="ts" x="500" y="270" text-anchor="middle" dominant-baseline="central">pgvector similarity search</text></g>
+<line x1="500" y1="288" x2="500" y2="316" class="arr" marker-end="url(#arrow)"/>
+<g class="c-purple"><rect x="350" y="318" width="300" height="56" rx="8" stroke-width="0.5"/><text class="th" x="500" y="336" text-anchor="middle" dominant-baseline="central">Generate grounded answer</text><text class="ts" x="500" y="356" text-anchor="middle" dominant-baseline="central">Gemini, retrieved context only</text></g>
+<line x1="500" y1="374" x2="500" y2="402" class="arr" marker-end="url(#arrow)"/>
+<g class="c-gray"><rect x="350" y="404" width="300" height="56" rx="8" stroke-width="0.5"/><text class="th" x="500" y="422" text-anchor="middle" dominant-baseline="central">Return answer to frontend</text><text class="ts" x="500" y="442" text-anchor="middle" dominant-baseline="central">With policy citations</text></g>
+
+<g class="c-gray"><rect x="30" y="488" width="300" height="72" rx="8" stroke-width="0.5"/><text class="th" x="180" y="508" text-anchor="middle" dominant-baseline="central">Chunk metadata</text><text class="ts" x="180" y="528" text-anchor="middle" dominant-baseline="central">Policy name, version, section,</text><text class="ts" x="180" y="545" text-anchor="middle" dominant-baseline="central">effective date, product / category</text></g>
+<g class="c-gray"><rect x="350" y="488" width="300" height="72" rx="8" stroke-width="0.5"/><text class="th" x="500" y="508" text-anchor="middle" dominant-baseline="central">No relevant context retrieved</text><text class="ts" x="500" y="528" text-anchor="middle" dominant-baseline="central">Assistant says it cannot answer;</text><text class="ts" x="500" y="545" text-anchor="middle" dominant-baseline="central">never invents policies or requirements</text></g>
+
+<g class="c-amber"><rect x="30" y="576" width="620" height="40" rx="8" stroke-width="0.5"/><text class="ts" x="340" y="596" text-anchor="middle" dominant-baseline="central">RAG only explains policy. The deterministic rule engine builds checklists and decides outcomes.</text></g>
+</svg>

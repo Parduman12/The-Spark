@@ -25,31 +25,37 @@ The challenge is deliberately broad: investigate the onboarding domain, identify
 
 ## Sector
 
-**Retail banking** (Assumption). We assume a fictional bank onboarding individual customers for accounts such as savings accounts, through a website or with help from bank staff.
+**Retail banking** (assumption). A fictional bank, **Spark Bank**, onboards individual customers for accounts such as savings accounts, through its website or with help from bank staff.
 
 ## Problem Statement
 
-**Opening a bank account is hectic for customers: filling in the onboarding form is confusing, and verifying their ID is slow and not always judged fairly.**
+**Opening a bank account is hard for customers: the onboarding process is confusing, and document verification is slow and inconsistent.**
 
-We ease this at two stages of the onboarding journey:
+### Problem 1: Confusing onboarding process
 
-### 1. Initial phase: filling in the form is hectic
+Customers often do not know:
+- which account suits them;
+- which documents they must provide;
+- which verification steps they must complete;
+- how to complete the application.
 
-Customers often do not know which account suits them, which documents they must provide, or which verification steps (ID upload, face verification, address proof) they will go through. Filling in the form becomes confusing and time-consuming, and many customers leave it incomplete.
+Many leave the application incomplete.
 
-**Our response:** an AI onboarding assistant at the start of the journey. The customer describes their situation and what they want to apply for in plain language. The assistant, grounded in the bank's policy documents (RAG), helps them decide what to apply for and how: which product fits, which documents are required and which verification steps to expect. It then helps them start the application.
+**Solution: AI Onboarding Assistant.** This is a conversational assistant that uses RAG over the bank's fictional policy documents. It explains eligibility, account requirements, document checklists and verification procedures.
 
-### 2. Verification phase: fair ID judgement in less time
+### Problem 2: Slow document verification
 
-ID photos captured by customers may be blurry, which makes the details hard to read. Today such cases wait for a manual review, take longer to resolve, and may be judged inconsistently.
+Manual document verification is time-consuming. Poor-quality images, unreadable details and inconsistent judgement delay onboarding.
 
-**Our response:** an ID capture and verification flow that judges every ID photo by the same clear criteria and gives a faster outcome. Each uploaded ID photo is checked for quality (mainly blurriness), with a heatmap showing where the problem is, and the data is extracted and validated. Based on the quality score:
+**Solution: Smart Document Verification.** This is an AI-assisted pipeline that:
+- evaluates image quality;
+- classifies the document;
+- extracts its details;
+- validates them with deterministic rules;
+- routes uncertain cases to a bank admin;
+- tells customers when a document must be recaptured.
 
-- **Good quality:** the ID passes to the next step automatically.
-- **Doubtful quality or unclear data:** the case is sent to a bank admin for manual verification.
-- **Very poor quality (data cannot be read):** the customer is told immediately why the photo was rejected and asked to recapture it.
-
-AI supports and explains; final decisions on doubtful cases are made by a human admin.
+AI assists with extraction and analysis. **Final verification decisions are made by deterministic rules and authorised human reviewers.**
 
 ### Parked problems
 
@@ -60,34 +66,76 @@ AI supports and explains; final decisions on doubtful cases are made by a human 
 
 ## Solution Overview
 
-We are building a web app for the fictional **Spark Bank** with two AI-supported features. AI guides, reads and explains; clear rules and a human admin make the final decisions.
-
 ### Feature 1: AI Onboarding Assistant
 
-- The customer describes their situation and what they want in plain language (for example, "I am a student and want to open a savings account").
-- The assistant uses **RAG** over the bank's policy documents to understand the request and explain the options.
-- A **rule engine** decides the final list of required documents and verification steps (ID upload, face verification, address proof).
-- The customer gets a product suggestion and a document checklist, and the application form is **pre-filled** from the conversation.
-- The assistant only answers from bank policy and politely refuses unrelated or unsafe questions.
+- The customer describes their situation in plain language, for example: "I am a student and want to open a savings account."
+- The assistant answers from retrieved bank policy only and cites the policy sections it used.
+- If no relevant policy is retrieved, the assistant says so. It never invents policies or requirements.
+- It refuses unrelated or unsafe questions.
 
-### Feature 2: Smart ID Verification
+**RAG and the rule engine are separate:**
 
-- The customer **uploads** an ID image from their device or takes a **live photo** with the camera.
-- A **quality check** measures how blurry the image is and creates a **heatmap** showing the blurry areas.
-- **AI (Gemini vision)** checks whether the image is the expected document (for example, a PAN card), reads its details and looks for signs of tampering.
-- **Rule checks** confirm the ID number format and that the name and date of birth match the application form.
-- A **stats graph** shows image quality, document-type confidence, fields found, checks passed and a suspicion score.
-- **Decision:**
+| Component | Responsibility |
+|---|---|
+| RAG assistant | Explains policies and answers customer questions |
+| Deterministic rule engine | Generates the required document checklist and makes verification decisions |
+
+The LLM never decides eligibility or verification outcomes on its own.
+
+**Policy ingestion workflow**
+
+1. An admin uploads bank policy documents (PDF or DOCX).
+2. Text is extracted from each document.
+3. The text is cleaned and split into meaningful chunks.
+4. Embeddings are generated with the Gemini Embedding API.
+5. Chunks, embeddings and metadata are stored in PostgreSQL using pgvector.
+
+Each chunk keeps:
+- policy name;
+- policy version;
+- section reference;
+- effective date;
+- product/category metadata.
+
+**Customer query workflow**
+
+1. The customer asks a question in the assistant.
+2. An embedding is generated for the question.
+3. Relevant policy chunks are retrieved with pgvector similarity search.
+4. The retrieved context is passed to Gemini.
+5. Gemini generates a grounded answer with policy citations.
+6. The answer is returned to the frontend.
+
+### Feature 2: Smart Document Verification
+
+1. **Document upload:** the customer uploads an ID image or captures one with the device camera.
+2. **File validation:** file signature, supported format, file size and image dimensions are checked.
+3. **Image preprocessing (Sharp + OpenCV):** orientation correction, resizing and normalisation.
+4. **Image quality analysis:** blur, brightness, glare, cropping and resolution are measured. The result is a quality score and, where possible, a heatmap of problem regions.
+5. **Document classification (Gemini Vision):** confirms that the image is the expected ID type and returns a confidence score.
+6. **Data extraction (Gemini Vision):** the ID's details are read and stored as JSONB.
+7. **Deterministic validation (rule engine):** checks the ID number format, required fields, confidence thresholds, and that the name and date of birth match the application.
+8. **Decision (rule engine):**
 
 | Result | When | What happens |
 |---|---|---|
-| ✅ Verified | Image is clear, the ID looks genuine and the details match | Customer moves to the next step |
-| 🟡 Admin review | Image is blurry but readable, or the ID looks suspicious, or details do not match | A bank admin verifies it manually |
-| 🔴 Retake photo | Image is too blurry to read | Customer is told why and asked to capture it again |
+| ✅ Verified | Quality, classification, extraction and all rule checks pass | Customer moves to the next step |
+| 🟡 Admin review | Quality is borderline, confidence is low, or details do not match | A bank admin verifies the document manually |
+| 🔴 Retake photo | Quality is too low to read the document | Customer is told why and asked to recapture |
+
+A stats graph (Recharts) shows:
+- quality score;
+- classification confidence;
+- fields extracted;
+- rule checks passed.
 
 ### Admin (bank staff)
 
-Bank staff log in to a **review dashboard** showing the ID image, heatmap, stats graph and the AI's reasoning, and choose **Approve**, **Request correction** or **Reject**. Every decision is recorded, and the customer's status is updated in the app.
+Admins sign in with role-based access (RBAC).
+
+**Review queue.** Each case shows the ID image, quality heatmap, stats graph, extracted data and failed checks. The admin chooses **Approve**, **Request correction** or **Reject**. Every decision is written to the audit log, and the customer's status is updated in the app.
+
+**Policy documents.** Admins upload the policy documents that feed the RAG knowledge base.
 
 ## How It Works
 
@@ -95,27 +143,52 @@ Bank staff log in to a **review dashboard** showing the ID image, heatmap, stats
 
 ![System architecture](docs/diagrams/system-architecture.svg)
 
+### RAG workflows
+
+![RAG workflows](docs/diagrams/rag-workflows.svg)
+
 ### ID verification flow
 
 ![ID verification flow](docs/diagrams/id-verification-flow.svg)
 
+## Data Storage
+
+**PostgreSQL** (accessed through **Prisma**) is the single database. It stores:
+- customers;
+- applications;
+- uploaded document metadata;
+- verification results;
+- admin reviews;
+- audit logs;
+- policy metadata;
+- policy embeddings, through the **pgvector** extension.
+
+AI extraction outputs and quality metrics are stored as **JSONB**.
+
+ID images are stored in **Cloudinary** with private, authenticated access. The database keeps only references to them.
+
 ## Technology Stack
 
-| Layer | Technology |
+| Component | Technology |
 |---|---|
-| Frontend | React (JavaScript) + Vite, Tailwind CSS |
+| Frontend | React + Vite |
+| Styling | Tailwind CSS |
 | Camera capture | react-webcam |
-| Heatmap and stats graph | HTML Canvas, Recharts |
-| Backend / API | Node.js + Express (JavaScript) |
-| File upload | Multer (in memory) |
-| Image quality and heatmap | sharp |
-| AI | Google Gemini API (free tier): chat, vision, embeddings |
-| RAG knowledge store | MongoDB Atlas Vector Search |
-| Database | MongoDB Atlas + Mongoose |
-| Image storage | Cloudinary |
+| Backend | Node.js + Express |
+| Primary database | PostgreSQL |
+| ORM | Prisma |
+| Vector search | pgvector (PostgreSQL extension) |
+| Flexible data storage | PostgreSQL JSONB |
+| LLM | Google Gemini API |
+| Embeddings | Gemini Embedding API |
+| Vision / extraction | Gemini Vision |
+| Image processing | Sharp + OpenCV |
+| Document storage | Cloudinary (private, authenticated access) |
 | Authentication | JWT + bcrypt |
-| Validation and security | zod, helmet, express-rate-limit, CORS |
-| Testing | Vitest, Supertest, Playwright |
+| Validation | Zod |
+| Security | Helmet + express-rate-limit + RBAC |
+| Charts | Recharts |
+| Testing | Vitest + Supertest + Playwright |
 
 ## Repository Structure
 
@@ -142,5 +215,6 @@ Bank staff log in to a **review dashboard** showing the ID image, heatmap, stats
 
 ## Data and Secrets
 
-- Only synthetic data is used. No real customer or personal information.
+- Only synthetic data is used. No real customer or personal information is stored.
+- ID images are stored privately and served only to authenticated users.
 - No secrets are committed. Copy `.env.example` to `.env` and fill in local values.
