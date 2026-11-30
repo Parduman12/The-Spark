@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { config } from '../config.js';
-import { QuickCheckResult, VisionResult } from '../schemas.js';
+import { FaceCheckResult, QuickCheckResult, VisionResult } from '../schemas.js';
 import { aiEnabled, generateJson } from './gemini.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -50,6 +50,39 @@ export async function quickCheck({ jpeg, fileName = '' }) {
   const notPan = /wrongdoc|notpan|not-pan/.test(hint);
   return {
     result: { is_pan_card: !notPan, confidence: notPan ? 0.9 : 0.95, suspicion: /fake/.test(hint) ? 0.9 : 0.05, reason: notPan ? 'Image is not a PAN card' : 'Looks like a PAN card' },
+    model: 'simulated',
+    simulated: true,
+  };
+}
+
+/* ---------- Selfie: is there exactly one real face? ---------- */
+
+const faceMd = (() => {
+  const f = path.resolve(here, '../../../prompts/face-check.md');
+  return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+})();
+const FACE_SYSTEM = (() => {
+  const start = faceMd.indexOf('## Face check instruction');
+  if (start < 0) return 'Does this photo show exactly one real human face? Return JSON.';
+  const body = faceMd.slice(start).split('\n').slice(1).join('\n');
+  const next = body.search(/^## /m);
+  return (next >= 0 ? body.slice(0, next) : body).trim();
+})();
+
+export async function faceCheck({ jpeg, fileName = '' }) {
+  if (aiEnabled()) {
+    const small = await sharp(jpeg).resize({ width: 512, withoutEnlargement: true }).jpeg({ quality: 70 }).toBuffer();
+    const raw = await generateJson({
+      system: FACE_SYSTEM,
+      parts: [{ text: 'Check this selfie and return the JSON.' }, { inlineData: { mimeType: 'image/jpeg', data: small.toString('base64') } }],
+      timeoutMs: 12000,
+    });
+    return { result: FaceCheckResult.parse(raw), model: config.ai.model, simulated: false };
+  }
+  // Mock mode: "noface" in the file name simulates a photo without a face.
+  const noFace = /noface|no-face/.test(fileName.toLowerCase());
+  return {
+    result: { one_face: !noFace, confidence: 0.9, looks_live: true, note: noFace ? 'No face visible' : 'Clear frontal face' },
     model: 'simulated',
     simulated: true,
   };

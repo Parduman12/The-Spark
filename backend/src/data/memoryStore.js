@@ -8,6 +8,7 @@ const clone = (v) => (v == null ? v : structuredClone(v));
 export function createMemoryStore() {
   const apps = new Map();
   const docs = [];
+  const selfies = [];
   const tasks = [];
   const audit = [];
   const staff = new Map();
@@ -55,6 +56,23 @@ export function createMemoryStore() {
       async latestForMany(ids) {
         const out = {};
         for (const d of docs) if (ids.includes(d.applicationId)) out[d.applicationId] = d;
+        return clone(out);
+      },
+    },
+
+    selfies: {
+      async insert(s) {
+        const row = { id: crypto.randomUUID(), createdAt: now(), ...s };
+        selfies.push(row);
+        return clone(row);
+      },
+      async latestFor(applicationId) {
+        const list = selfies.filter((s) => s.applicationId === applicationId);
+        return clone(list[list.length - 1] ?? null);
+      },
+      async latestForMany(ids) {
+        const out = {};
+        for (const s of selfies) if (ids.includes(s.applicationId)) out[s.applicationId] = s;
         return clone(out);
       },
     },

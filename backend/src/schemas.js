@@ -92,6 +92,13 @@ export const DecisionBody = z
   .refine((d) => d.state === 'approved' || (d.reason && d.reason.length > 0), { message: 'Choose a reason for a correction or rejection.', path: ['reason'] });
 
 /* ---------- AI output contracts ---------- */
+export const FaceCheckResult = z.object({
+  one_face: z.boolean(),
+  confidence: z.number().min(0).max(1),
+  looks_live: z.boolean(),
+  note: z.string().max(200).default(''),
+});
+
 export const QuickCheckResult = z.object({
   is_pan_card: z.boolean(),
   confidence: z.number().min(0).max(1),

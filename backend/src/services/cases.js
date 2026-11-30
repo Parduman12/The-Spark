@@ -1,7 +1,7 @@
 // Shapes stored records into the views the frontend expects.
-// Staff get everything (photo, scores, AI summary). Customers get status only.
+// Staff get everything (ID photo, selfie, scores, AI summary). Customers get status only.
 
-export function toStaffCase(app, doc, audit = [], imageUrl = null) {
+export function toStaffCase(app, doc, audit = [], imageUrl = null, selfie = null, selfieUrl = null) {
   return {
     id: app.id,
     createdAt: app.submittedAt ?? app.createdAt,
@@ -12,7 +12,14 @@ export function toStaffCase(app, doc, audit = [], imageUrl = null) {
     applicant: app.applicant,
     address: app.address,
     doc: 'PAN card',
-    selfie: app.selfie,
+    // What the customer chose, plus the stored selfie (if any) for the staff face check.
+    selfie: {
+      taken: Boolean(app.selfie?.taken),
+      skipped: Boolean(app.selfie?.skipped),
+      image: selfie?.accepted ? selfieUrl : null,
+      note: selfie ? [selfie.reason, selfie.aiNote].filter(Boolean).join(' · ') : null,
+      simulated: Boolean(selfie?.simulated),
+    },
     status: app.status,
     decision: app.decision,
     audit: audit.map(({ at, actor, action, note }) => ({ at, actor, action, note })),
@@ -53,19 +60,21 @@ export function toCustomerStatus(app) {
 export async function loadStaffCases(store) {
   const apps = await store.apps.listSubmitted();
   const ids = apps.map((a) => a.id);
-  const [docs, audit] = await Promise.all([store.docs.latestForMany(ids), store.audit.forApps(ids)]);
-  const paths = Object.values(docs).map((d) => d.storagePath).filter(Boolean);
+  const [docs, selfies, audit] = await Promise.all([store.docs.latestForMany(ids), store.selfies.latestForMany(ids), store.audit.forApps(ids)]);
+  const paths = [...Object.values(docs), ...Object.values(selfies)].map((d) => d.storagePath).filter(Boolean);
   const urls = await store.files.signedUrls(paths);
   return apps.map((a) => {
     const d = docs[a.id];
-    return toStaffCase(a, d, audit[a.id], d?.storagePath ? urls[d.storagePath] ?? null : null);
+    const s = selfies[a.id];
+    return toStaffCase(a, d, audit[a.id], d?.storagePath ? urls[d.storagePath] ?? null : null, s, s?.storagePath ? urls[s.storagePath] ?? null : null);
   });
 }
 
 export async function loadStaffCase(store, id) {
   const app = await store.apps.get(id);
   if (!app || app.status === 'DRAFT') return null;
-  const [doc, audit] = await Promise.all([store.docs.latestFor(id), store.audit.forApps([id])]);
-  const urls = doc?.storagePath ? await store.files.signedUrls([doc.storagePath]) : {};
-  return toStaffCase(app, doc, audit[id], doc?.storagePath ? urls[doc.storagePath] ?? null : null);
+  const [doc, selfie, audit] = await Promise.all([store.docs.latestFor(id), store.selfies.latestFor(id), store.audit.forApps([id])]);
+  const paths = [doc?.storagePath, selfie?.storagePath].filter(Boolean);
+  const urls = paths.length ? await store.files.signedUrls(paths) : {};
+  return toStaffCase(app, doc, audit[id], doc?.storagePath ? urls[doc.storagePath] ?? null : null, selfie, selfie?.storagePath ? urls[selfie.storagePath] ?? null : null);
 }

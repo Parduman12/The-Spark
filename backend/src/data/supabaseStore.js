@@ -58,6 +58,23 @@ export function createSupabaseStore({ url, serviceKey, bucket }) {
       },
     },
 
+    selfies: {
+      async insert(s) {
+        return toCamel(check(await sb.from('selfies').insert(toSnake(s)).select().single()));
+      },
+      async latestFor(applicationId) {
+        const rows = check(await sb.from('selfies').select('*').eq('application_id', applicationId).order('created_at', { ascending: false }).limit(1));
+        return toCamel(rows[0] ?? null);
+      },
+      async latestForMany(ids) {
+        if (!ids.length) return {};
+        const rows = check(await sb.from('selfies').select('*').in('application_id', ids).order('created_at', { ascending: true }));
+        const out = {};
+        for (const r of rows) out[r.application_id] = toCamel(r);
+        return out;
+      },
+    },
+
     tasks: {
       async open(applicationId, documentId) {
         check(await sb.from('review_tasks').update({ status: 'decided', decided_at: stamp() }).eq('application_id', applicationId).eq('status', 'open'));

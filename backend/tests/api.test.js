@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FORM, SUBMIT, makeCard, setup, staffToken, startApplication, upload } from './helpers.js';
+import { FORM, SUBMIT, makeCard, setup, staffToken, startApplication, upload, uploadSelfie } from './helpers.js';
 
 let api;
 let store;
@@ -206,6 +206,42 @@ describe('ID verification and application flow', () => {
   it('raises a help ticket', async () => {
     const res = await api.post('/api/tickets').send({ topic: 'ID verification', appId: '', message: 'My photo was rejected twice.' }).expect(201);
     expect(res.body.ticketId).toMatch(/^SPK-T-\d+$/);
+  });
+});
+
+describe('selfie (face verification)', () => {
+  it('stores the selfie and shows it to staff next to the ID photo', async () => {
+    const draft = await startApplication(api);
+    await upload(api, draft, clear).expect(200);
+    const s = await uploadSelfie(api, draft, clear).expect(200);
+    expect(s.body).toMatchObject({ accepted: true, title: 'Selfie received' });
+    const saved = await store.selfies.latestFor(draft.id);
+    expect(saved.storagePath).toMatch(new RegExp(`^${draft.id}/selfie-`));
+
+    await api.post(`/api/applications/${draft.id}/submit`).set('X-Application-Token', draft.token).send({ ...SUBMIT, selfie: { taken: true, skipped: false } }).expect(200);
+    const token = await staffToken(api);
+    const c = (await api.get(`/api/admin/reviews/${draft.id}`).set('Authorization', `Bearer ${token}`).expect(200)).body;
+    expect(c.selfie).toMatchObject({ taken: true, image: expect.stringMatching(/^data:image\/jpeg;base64,/) });
+    expect(c.verification.image).toBeTruthy();
+  });
+
+  it('rejects a photo without a face and does not store it', async () => {
+    const draft = await startApplication(api);
+    const s = await uploadSelfie(api, draft, clear, 'noface.jpg').expect(200);
+    expect(s.body.accepted).toBe(false);
+    expect((await store.selfies.latestFor(draft.id)).storagePath).toBeNull();
+  });
+
+  it('cannot submit "selfie taken" without an accepted selfie', async () => {
+    const draft = await startApplication(api);
+    await upload(api, draft, clear).expect(200);
+    const res = await api.post(`/api/applications/${draft.id}/submit`).set('X-Application-Token', draft.token).send({ ...SUBMIT, selfie: { taken: true, skipped: false } }).expect(400);
+    expect(res.body.message).toMatch(/selfie/i);
+  });
+
+  it('needs the draft token to upload a selfie', async () => {
+    const draft = await startApplication(api);
+    await uploadSelfie(api, { id: draft.id, token: 'wrong-token' }, clear).expect(403);
   });
 });
 

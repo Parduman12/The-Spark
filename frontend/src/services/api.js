@@ -56,6 +56,14 @@ const mock = {
     return { id: draft.id, token: draft.token ?? null };
   },
 
+  async uploadSelfie({ fileName = '' }) {
+    await wait(700);
+    const accepted = !/noface/i.test(fileName);
+    return accepted
+      ? { accepted, title: 'Selfie received', body: 'A team member will compare it with your ID photo. You can continue.' }
+      : { accepted, title: 'We couldn’t see your face clearly · please retake', body: 'Take a new selfie with just your face in the frame.' };
+  },
+
   async verifyId({ image, fileName, form }) {
     const small = await downscale(image);
     const quality = await analyzeImage(small);
@@ -159,6 +167,14 @@ const real = {
     const res = await http(`/applications/${id}/documents`, { method: 'POST', form: body, appToken: token });
     // The server returns only the route and a message; the photo preview stays in the browser.
     return { route: res.route, title: res.title, body: res.body, image: small, analysedAt: now() };
+  },
+  /** Upload the selfie; the server stores it privately for the staff face check. */
+  async uploadSelfie({ image, fileName, id, token }) {
+    const small = await downscale(image, 1000, 0.9);
+    const blob = await (await fetch(small)).blob();
+    const body = new FormData();
+    body.append('image', blob, (fileName || 'selfie').replace(/\.\w+$/, '') + '.jpg');
+    return http(`/applications/${id}/selfie`, { method: 'POST', form: body, appToken: token });
   },
   submitApplication: (draft) =>
     http(`/applications/${draft.id}/submit`, {

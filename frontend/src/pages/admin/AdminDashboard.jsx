@@ -52,6 +52,42 @@ const FILTERS = {
   decided: { label: 'Decided', test: (c) => DECIDED.includes(c.status) },
 };
 
+/** Selfie next to the ID photo so staff can compare the faces. The AI never decides if they match. */
+function FaceCheck({ idImage, selfie }) {
+  const Frame = ({ src, label, empty }) => (
+    <figure className="m-0 min-w-0 flex-[1_1_200px]">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-sunken">
+        {src ? <img src={src} alt={label} className="absolute inset-0 h-full w-full object-cover" /> : <div className="grid h-full place-items-center p-4 text-center text-[13px] text-ink-subtle">{empty}</div>}
+      </div>
+      <figcaption className="mt-1.5 flex items-center justify-between text-[13px] text-ink-muted">
+        <span>{label}</span>
+        {src && (
+          <a href={src} target="_blank" rel="noreferrer" className="font-semibold text-action hover:underline">
+            Open
+          </a>
+        )}
+      </figcaption>
+    </figure>
+  );
+  return (
+    <div className="mt-5 rounded-xl border border-line p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="m-0 font-display text-base font-bold">Face verification</h3>
+        <span className="text-xs text-ink-subtle">Compare the faces yourself · the AI does not decide this</span>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-4">
+        <Frame src={idImage} label="Photo on ID" empty="No ID photo stored" />
+        <Frame
+          src={selfie?.image}
+          label="Live selfie"
+          empty={selfie?.skipped ? 'Customer chose to verify their face at a branch' : 'No selfie stored'}
+        />
+      </div>
+      {selfie?.note && <p className="mb-0 mt-2 text-[13px] text-ink-muted">Selfie check: {selfie.note}{selfie.simulated ? ' (simulated)' : ''}</p>}
+    </div>
+  );
+}
+
 function CaseDetail({ c, onDecide, onUndo, busy }) {
   const [reason, setReason] = useState(REASONS[0]);
   const [note, setNote] = useState('');
@@ -97,6 +133,8 @@ function CaseDetail({ c, onDecide, onUndo, busy }) {
               </div>
             </div>
           </div>
+
+          <FaceCheck idImage={v.image} selfie={c.selfie} />
 
           <div className="mt-5 overflow-x-auto">
             <table className="w-full min-w-[480px] border-collapse text-sm">

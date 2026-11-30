@@ -8,6 +8,7 @@ import { APP_ID, ChatBody, DocForm, SubmitBody, TicketBody } from '../schemas.js
 import { hashToken, newDraftToken, parse, requireApplicationToken, uploadImage } from '../middleware/security.js';
 import { verifyIdPhoto } from '../services/verification.js';
 import { customerMessage } from '../services/rules.js';
+import { SELFIE_MESSAGE, saveSelfie } from '../services/selfie.js';
 import { toCustomerStatus } from '../services/cases.js';
 import { config } from '../config.js';
 
@@ -76,6 +77,18 @@ export function publicRoutes(store) {
     }
   });
 
+  /** Upload the live selfie. It is stored privately so staff can compare it with the ID photo. */
+  r.post('/applications/:id/selfie', limiter(10), owns, uploadImage, async (req, res, next) => {
+    try {
+      if (!['DRAFT', 'CORRECTION_REQUESTED', 'RETAKE_REQUIRED'].includes(req.application.status)) throw conflict('This application has already been submitted.');
+      if (!req.file) throw badRequest('Attach your selfie.');
+      const s = await saveSelfie({ store, application: req.application, buffer: req.file.buffer, fileName: req.file.originalname });
+      res.json({ accepted: s.accepted, ...(s.accepted ? SELFIE_MESSAGE.accepted : SELFIE_MESSAGE.rejected) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
   /** Submit the application. If the AI couldn't verify the ID, a review task (query) is created for staff. */
   r.post('/applications/:id/submit', limiter(10), owns, async (req, res, next) => {
     try {
@@ -86,6 +99,11 @@ export function publicRoutes(store) {
       if (!doc) throw badRequest('Upload a photo of your PAN card before submitting.');
       if (doc.route === 'RETAKE') {
         throw badRequest(doc.kind === 'blur' ? 'Your ID photo was too blurry to read. Please upload a clearer one.' : 'Your last upload was not a PAN card photo. Please upload a photo of your PAN card.');
+      }
+
+      if (body.selfie.taken) {
+        const selfie = await store.selfies.latestFor(app.id);
+        if (!selfie?.accepted) throw badRequest('Please take your selfie again, or choose to verify at a branch.');
       }
 
       const status = STATUS_ON_SUBMIT[doc.route];

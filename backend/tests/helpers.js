@@ -38,7 +38,7 @@ export const SUBMIT = {
   branch: 'New Delhi',
   personal: { ...FORM, gender: 'Male', mobile: '9876543210', email: 'aarav@example.com', occupation: 'Student' },
   address: { l1: 'Flat 12, Green Park', l2: '', city: 'New Delhi', state: 'Delhi', pin: '110016', sameAddress: true },
-  selfie: { taken: true, skipped: false },
+  selfie: { taken: false, skipped: true },
   confirmed: true,
 };
 
@@ -62,4 +62,8 @@ export function upload(api, { id, token }, buffer, { fileName = 'id.jpg', form =
 export async function staffToken(api) {
   const res = await api.post('/api/admin/login').send({ username: 'tester', password: 'test-password-123' }).expect(200);
   return res.body.token;
+}
+
+export function uploadSelfie(api, { id, token }, buffer, fileName = 'selfie.jpg') {
+  return api.post(`/api/applications/${id}/selfie`).set('X-Application-Token', token).attach('image', buffer, { filename: fileName, contentType: 'image/jpeg' });
 }

@@ -39,6 +39,7 @@ Set `AI_MODE=gemini` and `GEMINI_API_KEY` (Google AI Studio → Get API key), th
 | POST | `/api/help/chat` | public | Help answers from policy |
 | POST | `/api/applications` | public | Start an application → `{ id, token }` |
 | POST | `/api/applications/:id/documents` | draft token | Upload ID photo (multipart `image` + `form`) → `{ route, title, body }` only |
+| POST | `/api/applications/:id/selfie` | draft token | Upload the live selfie (multipart `image`) → quick AI face check → stored privately for the staff face comparison |
 | POST | `/api/applications/:id/submit` | draft token | Validate and submit; flagged IDs create a staff review task |
 | GET | `/api/applications/:id` | public | Status only, no personal data |
 | POST | `/api/tickets` | public | Raise a help ticket |
@@ -73,7 +74,8 @@ If the AI fails, times out or returns invalid JSON, the case goes to **staff rev
 | Image quality score | Implemented (real) |
 | Policy retrieval (RAG) | Implemented: pgvector with Gemini embeddings, keyword search fallback |
 | AI document reading and assistant replies | Implemented with Gemini; **simulated** when `AI_MODE=mock` |
-| Face match / liveness | Simulated (the customer's choice is recorded) |
+| Selfie upload, AI face check (one clear face), private storage | Implemented |
+| Face match with the ID photo | Done by staff side by side in the admin panel (the AI never decides) |
 | Email notifications | Not implemented (status is shown in the app) |
 
 ## Security
