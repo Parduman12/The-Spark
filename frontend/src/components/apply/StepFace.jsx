@@ -70,7 +70,7 @@ export default function StepFace() {
         )}
         <div className="absolute left-1/2 top-1/2 h-[78%] w-[46%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-[3px] border-dashed border-brass-light" aria-hidden="true" />
         <div className="absolute inset-x-0 bottom-3 text-center text-[13px] text-white">
-          {busy ? 'Checking your selfie…' : s.taken ? 'Selfie saved' : ready ? 'Fit your face inside the oval' : denied ? '' : 'Starting camera…'}
+          {busy ? 'Uploading your selfie…' : s.taken ? 'Selfie saved' : ready ? 'Fit your face inside the oval' : denied ? '' : 'Starting camera…'}
         </div>
       </div>
 
@@ -112,7 +112,7 @@ export default function StepFace() {
                   if (shot) send(shot, 'selfie-camera.jpg');
                 }}
               >
-                {busy ? 'Checking…' : 'Take selfie'}
+                {busy ? 'Uploading…' : 'Take selfie'}
               </Button>
               <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
                 Upload a photo

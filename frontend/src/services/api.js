@@ -56,12 +56,9 @@ const mock = {
     return { id: draft.id, token: draft.token ?? null };
   },
 
-  async uploadSelfie({ fileName = '' }) {
-    await wait(700);
-    const accepted = !/noface/i.test(fileName);
-    return accepted
-      ? { accepted, title: 'Selfie received', body: 'A team member will compare it with your ID photo. You can continue.' }
-      : { accepted, title: 'We couldn’t see your face clearly · please retake', body: 'Take a new selfie with just your face in the frame.' };
+  async uploadSelfie() {
+    await wait(500);
+    return { accepted: true, title: 'Selfie received', body: 'A team member will compare it with your ID photo. You can continue.' };
   },
 
   async verifyId({ image, fileName, form }) {

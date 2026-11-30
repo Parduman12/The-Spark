@@ -1,18 +1,16 @@
-// Selfie pipeline: real image check → quick AI face check → store privately → staff compare with the ID photo.
-// The AI only checks the selfie is usable; whether it matches the ID is always a staff decision.
+// Selfie pipeline: real image check → store privately → staff compare it with the ID photo.
+// There is no AI check on the selfie: face verification is done entirely by staff in the admin panel.
 import crypto from 'node:crypto';
 import sharp from 'sharp';
 import { inspect } from './imageQuality.js';
-import { faceCheck } from '../ai/vision.js';
 import { badRequest } from '../errors.js';
-import { config } from '../config.js';
 
 export const SELFIE_MESSAGE = {
-  accepted: { title: 'Selfie received', body: 'A team member will compare it with your ID photo. You can continue.' },
-  rejected: { title: 'We couldn’t see your face clearly · please retake', body: 'Take a new selfie with just your face in the frame, facing the light, without a mask or sunglasses.' },
+  title: 'Selfie received',
+  body: 'A team member will compare it with your ID photo. You can continue.',
 };
 
-export async function saveSelfie({ store, application, buffer, fileName, log = console }) {
+export async function saveSelfie({ store, application, buffer }) {
   try {
     await inspect(buffer);
   } catch {
@@ -21,40 +19,10 @@ export async function saveSelfie({ store, application, buffer, fileName, log = c
 
   // Re-encode as a smaller JPEG: strips EXIF/GPS metadata and normalises orientation.
   const jpeg = await sharp(buffer).rotate().resize({ width: 1000, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+  const storagePath = `${application.id}/selfie-${crypto.randomUUID()}.jpg`;
+  await store.files.put(storagePath, jpeg, 'image/jpeg');
 
-  let accepted = true;
-  let reason = 'Selfie received';
-  let aiNote = null;
-  let model = null;
-  let simulated = false;
-  try {
-    const r = await faceCheck({ jpeg, fileName });
-    model = r.model;
-    simulated = r.simulated;
-    aiNote = r.result.note || null;
-    if (!r.result.one_face && r.result.confidence >= config.relevance.minPanConfidence) {
-      accepted = false;
-      reason = 'No single clear face';
-    } else if (!r.result.looks_live) {
-      reason = 'May be a photo of a photo or screen';
-    }
-  } catch (e) {
-    // If the AI is unavailable, keep the selfie: staff will check it anyway.
-    log.warn?.(`Face check failed for ${application.id}: ${e.message}`);
-    reason = 'Automatic face check unavailable';
-  }
-
-  let storagePath = null;
-  if (accepted) {
-    storagePath = `${application.id}/selfie-${crypto.randomUUID()}.jpg`;
-    await store.files.put(storagePath, jpeg, 'image/jpeg');
-  }
-
-  const row = await store.selfies.insert({ applicationId: application.id, storagePath, accepted, reason, aiNote, aiModel: model, simulated });
-  await store.audit.add({
-    applicationId: application.id,
-    actor: 'System',
-    action: accepted ? `Selfie stored for staff face check${reason === 'Selfie received' ? '' : `: ${reason}`}` : `Selfie rejected (${reason}): customer asked to retake`,
-  });
+  const row = await store.selfies.insert({ applicationId: application.id, storagePath, accepted: true, reason: 'Waiting for staff face check', aiNote: null, aiModel: null, simulated: false });
+  await store.audit.add({ applicationId: application.id, actor: 'System', action: 'Selfie stored for staff face check' });
   return row;
 }

@@ -73,7 +73,7 @@ function FaceCheck({ idImage, selfie }) {
     <div className="mt-5 rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="m-0 font-display text-base font-bold">Face verification</h3>
-        <span className="text-xs text-ink-subtle">Compare the faces yourself · the AI does not decide this</span>
+        <span className="text-xs text-ink-subtle">Compare the selfie with the ID photo · verified by staff only, no AI</span>
       </div>
       <div className="mt-3 flex flex-wrap gap-4">
         <Frame src={idImage} label="Photo on ID" empty="No ID photo stored" />
@@ -83,7 +83,7 @@ function FaceCheck({ idImage, selfie }) {
           empty={selfie?.skipped ? 'Customer chose to verify their face at a branch' : 'No selfie stored'}
         />
       </div>
-      {selfie?.note && <p className="mb-0 mt-2 text-[13px] text-ink-muted">Selfie check: {selfie.note}{selfie.simulated ? ' (simulated)' : ''}</p>}
+
     </div>
   );
 }

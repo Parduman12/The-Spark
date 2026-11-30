@@ -82,8 +82,8 @@ export function publicRoutes(store) {
     try {
       if (!['DRAFT', 'CORRECTION_REQUESTED', 'RETAKE_REQUIRED'].includes(req.application.status)) throw conflict('This application has already been submitted.');
       if (!req.file) throw badRequest('Attach your selfie.');
-      const s = await saveSelfie({ store, application: req.application, buffer: req.file.buffer, fileName: req.file.originalname });
-      res.json({ accepted: s.accepted, ...(s.accepted ? SELFIE_MESSAGE.accepted : SELFIE_MESSAGE.rejected) });
+      await saveSelfie({ store, application: req.application, buffer: req.file.buffer });
+      res.json({ accepted: true, ...SELFIE_MESSAGE });
     } catch (e) {
       next(e);
     }

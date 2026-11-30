@@ -217,6 +217,7 @@ describe('selfie (face verification)', () => {
     expect(s.body).toMatchObject({ accepted: true, title: 'Selfie received' });
     const saved = await store.selfies.latestFor(draft.id);
     expect(saved.storagePath).toMatch(new RegExp(`^${draft.id}/selfie-`));
+    expect(saved.aiModel).toBeNull(); // no AI check on selfies: staff verify them
 
     await api.post(`/api/applications/${draft.id}/submit`).set('X-Application-Token', draft.token).send({ ...SUBMIT, selfie: { taken: true, skipped: false } }).expect(200);
     const token = await staffToken(api);
@@ -225,11 +226,11 @@ describe('selfie (face verification)', () => {
     expect(c.verification.image).toBeTruthy();
   });
 
-  it('rejects a photo without a face and does not store it', async () => {
+  it('rejects a selfie upload that is not a real image', async () => {
     const draft = await startApplication(api);
-    const s = await uploadSelfie(api, draft, clear, 'noface.jpg').expect(200);
-    expect(s.body.accepted).toBe(false);
-    expect((await store.selfies.latestFor(draft.id)).storagePath).toBeNull();
+    const res = await uploadSelfie(api, draft, Buffer.from('not an image')).expect(400);
+    expect(res.body.message).toMatch(/JPG, PNG or WEBP/);
+    expect(await store.selfies.latestFor(draft.id)).toBeNull();
   });
 
   it('cannot submit "selfie taken" without an accepted selfie', async () => {
