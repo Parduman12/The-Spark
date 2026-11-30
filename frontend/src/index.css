@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* Design tokens from the Spark Bank design (Meridian palette). */
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Manrope", "Inter", system-ui, sans-serif;
+
+  --color-page: #F5F7FA;
+  --color-surface: #FFFFFF;
+  --color-sunken: #EDF1F6;
+  --color-line: #DCE2EA;
+  --color-line-strong: #808C9F;
+  --color-ink: #0D1B2A;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #5F6B7D;
+  --color-brand: #0F2A47;
+  --color-brand-2: #16304F;
+  --color-on-brand-muted: #AFC0D6;
+  --color-action: #1A56C9;
+  --color-action-hover: #1546A6;
+  --color-action-soft: #E8EFFC;
+  --color-brass: #B8873B;
+  --color-brass-light: #D2A85E;
+  --color-brass-soft: #F6EEDF;
+  --color-brass-ink: #7A561C;
+  --color-positive: #0B7A50;
+  --color-positive-soft: #E3F3EC;
+  --color-negative: #BF3328;
+  --color-negative-soft: #FBEAE8;
+  --color-warning: #9A5800;
+  --color-warning-soft: #FCF0DE;
+
+  --shadow-card: 0 1px 2px rgba(13, 27, 42, 0.06), 0 1px 3px rgba(13, 27, 42, 0.08);
+  --shadow-raised: 0 8px 24px rgba(13, 27, 42, 0.2);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 88px;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-page font-sans text-ink;
+    margin: 0;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action;
+  }
+  .dark button,
+  .dark a {
+    @apply focus-visible:outline-white;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.animate-fade-up { animation: fade-up 0.2s ease-out both; }
+.animate-slide-in { animation: slide-in 0.22s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-fade-up, .animate-slide-in { animation: none; }
+}
