@@ -28,21 +28,21 @@ The challenge is deliberately broad: investigate the onboarding domain, identify
 
 ## Problem Statement
 
-**Retail bank applications stall or fail because customers start out unsure what they need, and then submit ID photos that cannot be used. This causes rework, delays and drop-off.**
+**Opening a bank account is hectic for customers: filling in the onboarding form is confusing, and verifying their ID is slow and not always judged fairly.**
 
-We address this problem at two touchpoints of the onboarding journey:
+We ease this at two stages of the onboarding journey:
 
-### 1. Before applying: customers do not know what to do
+### 1. Initial phase: filling in the form is hectic
 
-Customers often do not know which account suits them, which documents they must provide, or which verification steps (ID upload, face verification, address proof) they will go through. They start the form unprepared, abandon it, or submit incomplete applications.
+Customers often do not know which account suits them, which documents they must provide, or which verification steps (ID upload, face verification, address proof) they will go through. Filling in the form becomes confusing and time-consuming, and many customers leave it incomplete.
 
-**Our response:** an AI onboarding assistant. The customer describes their situation and what they want to apply for in plain language. The assistant, grounded in the bank's policy documents (RAG), tells them which product fits, which documents are required and which verification steps to expect, and helps them start the application.
+**Our response:** an AI onboarding assistant at the start of the journey. The customer describes their situation and what they want to apply for in plain language. The assistant, grounded in the bank's policy documents (RAG), helps them decide what to apply for and how: which product fits, which documents are required and which verification steps to expect. It then helps them start the application.
 
-### 2. During verification: ID photos cannot be used
+### 2. Verification phase: fair ID judgement in less time
 
-Customers capture photos of their ID that are blurry, poorly lit or unreadable. These problems are usually found only after a slow manual review, and the customer is then asked to start again.
+ID photos captured by customers may be blurry, which makes the details hard to read. Today such cases wait for a manual review, take longer to resolve, and may be judged inconsistently.
 
-**Our response:** an ID capture and verification flow. Each uploaded ID photo is checked for quality (mainly blurriness), with a heatmap showing where the problem is, and the data is extracted and validated. Based on the quality score:
+**Our response:** an ID capture and verification flow that judges every ID photo by the same clear criteria and gives a faster outcome. Each uploaded ID photo is checked for quality (mainly blurriness), with a heatmap showing where the problem is, and the data is extracted and validated. Based on the quality score:
 
 - **Good quality:** the ID passes to the next step automatically.
 - **Doubtful quality or unclear data:** the case is sent to a bank admin for manual verification.
@@ -54,7 +54,7 @@ AI supports and explains; final decisions on doubtful cases are made by a human 
 
 | Problem | Why parked | Next step |
 |---|---|---|
-| Customers with non-standard names or documents (initials, transliterated names, name changes) are stuck in manual review or rejected unfairly | Needs realistic name-variation data and a fairness evaluation that does not fit the hackathon time | Build a synthetic name-variation test set and measure manual-review rates across groups |
+| Name variations across a customer's documents (initials, transliterated names, name changes) cause mismatches during verification | Needs realistic name-variation data and a fairness evaluation that does not fit the hackathon time | Build a synthetic name-variation test set and measure manual-review rates across groups |
 | Reviewer overload: every case is reviewed from scratch | Partly addressed by our admin review queue; a full reviewer tool is a separate product | Add AI case summaries with evidence links for reviewers |
 
 ## Repository Structure
